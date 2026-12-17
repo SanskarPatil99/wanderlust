@@ -1,60 +1,47 @@
 <% layout("/layouts/boilerplate") %>
-<link rel="stylesheet" href="/css/auth-polish.css">
+<link rel="stylesheet" href="/css/auth-aurora.css">
 
-<div class="auth-shell">
-    <%- include("../includes/auth-art.ejs", { heading: "Your next stay is waiting." }) %>
+<div class="au-stage">
+    <%- include("../includes/auth-bg.ejs") %>
 
-    <main class="auth-panel">
-        <a href="/listings" class="auth-brand-mobile d-lg-none"><i class="fa-solid fa-bed"></i> wanderlust</a>
+    <main class="au-wrap">
+        <a href="/listings" class="au-brand au-in" style="--i:0"><i class="fa-solid fa-bed"></i><span>wanderlust</span></a>
+        <p class="au-tagline au-in" style="--i:1">Discover <span class="au-words" id="auWords" data-words="beach escapes|mountain cabins|city lofts|forest retreats"></span><span class="au-caret"></span></p>
 
-        <div class="auth-card">
-            <div class="auth-card">
-            <div class="ap-tabs">
-                <a href="/login" class="ap-tab active" aria-current="page">Log in</a>
-                <a href="/signup" class="ap-tab">Sign up</a>
+        <section class="au-card">
+            <div class="au-tabs" data-active="0">
+                <span class="au-pill"></span>
+                <a href="/login" class="au-tab active" aria-current="page">Log in</a>
+                <a href="/signup" class="au-tab">Sign up</a>
             </div>
+
             <%- flashHtml %>
 
-            <h1 class="auth-title">Welcome back</h1>
-            <p class="auth-sub">Log in to manage your trips or your listings.</p>
+            <h1 class="au-title au-in" style="--i:2">Welcome back</h1>
+            <p class="au-sub au-in" style="--i:3">Log in to manage your trips or your listings.</p>
 
-            <form action="/login" method="POST" class="needs-validation" id="authForm" novalidate>
-                <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="username" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" required>
+            <form action="/login" method="POST" id="authForm" novalidate>
+                <div class="au-field au-in" style="--i:4">
+                    <i class="fa-regular fa-user au-ico"></i>
+                    <input type="text" id="username" name="username" placeholder=" " autocomplete="username" autocapitalize="none" autocorrect="off" required>
                     <label for="username">Username</label>
-                    <div class="invalid-feedback">Enter your username.</div>
+                    <span class="au-err">Enter your username.</span>
                 </div>
 
-                <div class="form-floating mb-3 pw-wrap">
-                    <input type="password" class="form-control" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
+                <div class="au-field au-in" style="--i:5">
+                    <i class="fa-solid fa-lock au-ico"></i>
+                    <input type="password" id="password" name="password" placeholder=" " autocomplete="current-password" required>
                     <label for="password">Password</label>
-                    <button type="button" class="pw-toggle" data-toggle-pw="password" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
-                    <div class="invalid-feedback">Enter your password.</div>
+                    <button type="button" class="au-eye" data-toggle-pw="password" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
+                    <span class="au-err">Enter your password.</span>
                 </div>
 
-                <button class="auth-submit" type="submit">Log in</button>
+                <button class="au-btn au-in" style="--i:6" type="submit"><span>Log in</span><i class="fa-solid fa-arrow-right"></i></button>
             </form>
 
-            <p class="auth-switch">New to Wanderlust? <a href="/signup">Create an account</a></p>
-        </div>
+            <p class="au-foot au-in" style="--i:7"><i class="fa-solid fa-shield-halved"></i>A one-time code will be emailed to you</p>
+        </section>
     </main>
 </div>
 
-<script>
-    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const input = document.getElementById(btn.dataset.togglePw);
-            const show = input.type === "password";
-            input.type = show ? "text" : "password";
-            btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
-            btn.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
-        });
-    });
-
-    const authForm = document.getElementById("authForm");
-    authForm.addEventListener("submit", () => {
-        if (authForm.checkValidity()) {
-            authForm.querySelector(".auth-submit").classList.add("is-loading");
-        }
-    });
-</script>
+<script src="/js/auth-aurora.js"></script>

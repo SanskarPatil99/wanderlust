@@ -1,55 +1,62 @@
 <% layout("/layouts/boilerplate") %>
-<link rel="stylesheet" href="/css/auth-polish.css">
+<link rel="stylesheet" href="/css/auth-aurora.css">
 
-<div class="auth-shell">
-    <%- include("../includes/auth-art.ejs", { heading: "One quick check." }) %>
+<div class="au-stage">
+    <%- include("../includes/auth-bg.ejs") %>
 
-    <main class="auth-panel">
-        <a href="/listings" class="auth-brand-mobile d-lg-none"><i class="fa-solid fa-bed"></i> wanderlust</a>
+    <main class="au-wrap">
+        <a href="/listings" class="au-brand au-in" style="--i:0"><i class="fa-solid fa-bed"></i><span>wanderlust</span></a>
 
-        <div class="auth-card">
+        <section class="au-card" style="margin-top:1.2rem">
             <%- flashHtml %>
 
-            <div class="ap-otp-icon"><i class="fa-solid fa-envelope"></i></div>
-            <h1 class="auth-title">Enter your code</h1>
-            <p class="auth-sub">We sent a 6-digit code to <b><%= maskedEmail %></b>. It expires in 10 minutes.</p>
+            <div class="au-otp-icon au-in" style="--i:1"><i class="fa-solid fa-envelope-open-text"></i></div>
+            <h1 class="au-title au-in" style="--i:2">Check your email</h1>
+            <p class="au-sub au-in" style="--i:3">We sent a 6-digit code to <b><%= maskedEmail %></b>. It expires in 10 minutes.</p>
 
             <form action="/verify-otp" method="POST" id="otpForm">
                 <input type="hidden" name="otp" id="otpValue">
 
-                <div class="ap-otp" id="otpBoxes">
+                <div class="au-otp au-in" style="--i:4" id="otpBoxes">
                     <% for (let i = 0; i < 6; i++) { %>
-                        <input class="ap-otp-box" type="text" inputmode="numeric"
+                        <input class="au-otp-box" type="text" inputmode="numeric"
                                maxlength="<%= i === 0 ? 6 : 1 %>"
                                autocomplete="<%= i === 0 ? 'one-time-code' : 'off' %>"
                                aria-label="Digit <%= i + 1 %>">
                     <% } %>
                 </div>
 
-                <button class="auth-submit" type="submit" id="otpSubmit">
-                    <%= purpose === "signup" ? "Verify and create account" : "Verify and log in" %>
+                <button class="au-btn au-in" style="--i:5" type="submit" id="otpSubmit">
+                    <span><%= purpose === "signup" ? "Verify and create account" : "Verify and log in" %></span><i class="fa-solid fa-arrow-right"></i>
                 </button>
             </form>
 
-            <form action="/resend-otp" method="POST" class="ap-resend">
-                <button type="submit" id="resendBtn" class="ap-link-btn" disabled>Resend code</button>
+            <form action="/resend-otp" method="POST" class="au-center au-in" style="--i:6; margin-top:12px">
+                <button type="submit" id="resendBtn" class="au-linkbtn" disabled>Resend code</button>
             </form>
 
-            <p class="auth-switch">
+            <p class="au-center au-in" style="--i:7; margin:4px 0 0">
                 <a href="<%= purpose === 'signup' ? '/signup' : '/login' %>">Start over</a>
             </p>
-        </div>
+        </section>
     </main>
 </div>
 
+<script src="/js/auth-aurora.js"></script>
 <script>
     (function () {
-        const boxes = Array.from(document.querySelectorAll(".ap-otp-box"));
+        const boxes = Array.from(document.querySelectorAll(".au-otp-box"));
         const wrap = document.getElementById("otpBoxes");
         const hidden = document.getElementById("otpValue");
         const form = document.getElementById("otpForm");
         const submitBtn = document.getElementById("otpSubmit");
         let submitting = false;
+
+        function shake() {
+            wrap.classList.remove("shake");
+            void wrap.offsetWidth;
+            wrap.classList.add("shake");
+        }
 
         function sync() {
             const code = boxes.map((b) => b.value).join("");
@@ -82,7 +89,6 @@
                 if (!digits) { sync(); return; }
                 fill(i, digits);
             });
-
             box.addEventListener("keydown", (e) => {
                 if (e.key === "Backspace" && !box.value && i > 0) {
                     boxes[i - 1].value = "";
@@ -94,28 +100,26 @@
                     boxes[i + 1].focus();
                 }
             });
-
             box.addEventListener("paste", (e) => {
                 e.preventDefault();
                 const text = (e.clipboardData || window.clipboardData).getData("text");
                 const digits = text.replace(/\D/g, "").slice(0, 6);
                 if (digits) fill(0, digits);
             });
-
             box.addEventListener("focus", () => box.select());
         });
 
         form.addEventListener("submit", (e) => {
-            const code = sync();
-            if (!/^\d{6}$/.test(code)) {
+            if (!/^\d{6}$/.test(sync())) {
                 e.preventDefault();
-                wrap.classList.remove("shake");
-                void wrap.offsetWidth;
-                wrap.classList.add("shake");
+                shake();
                 return;
             }
             submitBtn.classList.add("is-loading");
         });
+
+        // Shake the boxes if the server said the code was wrong
+        if (document.querySelector(".au-card .alert-danger")) setTimeout(shake, 500);
 
         // Resend countdown
         const resend = document.getElementById("resendBtn");
