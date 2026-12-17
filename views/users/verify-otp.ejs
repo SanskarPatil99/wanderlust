@@ -1,4 +1,5 @@
 <% layout("/layouts/boilerplate") %>
+<link rel="stylesheet" href="/css/auth-polish.css">
 
 <div class="auth-shell">
     <%- include("../includes/auth-art.ejs", { heading: "One quick check." }) %>
@@ -9,24 +10,29 @@
         <div class="auth-card">
             <%- flashHtml %>
 
+            <div class="ap-otp-icon"><i class="fa-solid fa-envelope"></i></div>
             <h1 class="auth-title">Enter your code</h1>
             <p class="auth-sub">We sent a 6-digit code to <b><%= maskedEmail %></b>. It expires in 10 minutes.</p>
 
             <form action="/verify-otp" method="POST" id="otpForm">
-                <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="otp" name="otp"
-                           placeholder="123456" inputmode="numeric" pattern="[0-9]{6}"
-                           maxlength="6" autocomplete="one-time-code" required autofocus>
-                    <label for="otp">6-digit code</label>
+                <input type="hidden" name="otp" id="otpValue">
+
+                <div class="ap-otp" id="otpBoxes">
+                    <% for (let i = 0; i < 6; i++) { %>
+                        <input class="ap-otp-box" type="text" inputmode="numeric"
+                               maxlength="<%= i === 0 ? 6 : 1 %>"
+                               autocomplete="<%= i === 0 ? 'one-time-code' : 'off' %>"
+                               aria-label="Digit <%= i + 1 %>">
+                    <% } %>
                 </div>
 
-                <button class="auth-submit" type="submit">
+                <button class="auth-submit" type="submit" id="otpSubmit">
                     <%= purpose === "signup" ? "Verify and create account" : "Verify and log in" %>
                 </button>
             </form>
 
-            <form action="/resend-otp" method="POST" class="mt-3">
-                <button type="submit" class="btn btn-link p-0">Resend code</button>
+            <form action="/resend-otp" method="POST" class="ap-resend">
+                <button type="submit" id="resendBtn" class="ap-link-btn" disabled>Resend code</button>
             </form>
 
             <p class="auth-switch">
@@ -35,3 +41,97 @@
         </div>
     </main>
 </div>
+
+<script>
+    (function () {
+        const boxes = Array.from(document.querySelectorAll(".ap-otp-box"));
+        const wrap = document.getElementById("otpBoxes");
+        const hidden = document.getElementById("otpValue");
+        const form = document.getElementById("otpForm");
+        const submitBtn = document.getElementById("otpSubmit");
+        let submitting = false;
+
+        function sync() {
+            const code = boxes.map((b) => b.value).join("");
+            hidden.value = code;
+            boxes.forEach((b) => b.classList.toggle("filled", !!b.value));
+            return code;
+        }
+
+        function maybeSubmit() {
+            const code = sync();
+            if (/^\d{6}$/.test(code) && !submitting) {
+                submitting = true;
+                submitBtn.classList.add("is-loading");
+                form.requestSubmit ? form.requestSubmit() : form.submit();
+            }
+        }
+
+        function fill(start, digits) {
+            for (let i = 0; i < digits.length && start + i < boxes.length; i++) {
+                boxes[start + i].value = digits[i];
+            }
+            boxes[Math.min(start + digits.length, boxes.length - 1)].focus();
+            maybeSubmit();
+        }
+
+        boxes.forEach((box, i) => {
+            box.addEventListener("input", () => {
+                const digits = box.value.replace(/\D/g, "");
+                box.value = "";
+                if (!digits) { sync(); return; }
+                fill(i, digits);
+            });
+
+            box.addEventListener("keydown", (e) => {
+                if (e.key === "Backspace" && !box.value && i > 0) {
+                    boxes[i - 1].value = "";
+                    boxes[i - 1].focus();
+                    sync();
+                } else if (e.key === "ArrowLeft" && i > 0) {
+                    boxes[i - 1].focus();
+                } else if (e.key === "ArrowRight" && i < boxes.length - 1) {
+                    boxes[i + 1].focus();
+                }
+            });
+
+            box.addEventListener("paste", (e) => {
+                e.preventDefault();
+                const text = (e.clipboardData || window.clipboardData).getData("text");
+                const digits = text.replace(/\D/g, "").slice(0, 6);
+                if (digits) fill(0, digits);
+            });
+
+            box.addEventListener("focus", () => box.select());
+        });
+
+        form.addEventListener("submit", (e) => {
+            const code = sync();
+            if (!/^\d{6}$/.test(code)) {
+                e.preventDefault();
+                wrap.classList.remove("shake");
+                void wrap.offsetWidth;
+                wrap.classList.add("shake");
+                return;
+            }
+            submitBtn.classList.add("is-loading");
+        });
+
+        // Resend countdown
+        const resend = document.getElementById("resendBtn");
+        let left = 30;
+        (function tick() {
+            if (left > 0) {
+                resend.disabled = true;
+                resend.textContent = "Resend code in " + left + "s";
+                left--;
+                setTimeout(tick, 1000);
+            } else {
+                resend.disabled = false;
+                resend.textContent = "Resend code";
+            }
+        })();
+
+        boxes[0].focus();
+    })();
+</script>
