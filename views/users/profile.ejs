@@ -1,31 +1,30 @@
 <% layout("/layouts/boilerplate") %>
+<% const isHostUser = currUser.role === "host"; %>
 
-<div class="row mt-4">
-    <div class="col-md-6 offset-md-3">
-        <div class="card shadow-sm text-center p-4">
-            <div class="wl-avatar wl-avatar-lg mx-auto mb-3">
-                <%= currUser.username.charAt(0).toUpperCase() %>
-            </div>
-            <h3 class="mb-1"><%= currUser.username %></h3>
-            <p class="text-muted mb-2"><%= currUser.email %></p>
-            <p>
-                <% if (currUser.role === "host") { %>
-                    <span class="badge bg-danger">Host</span>
-                <% } else { %>
-                    <span class="badge bg-dark">Guest</span>
-                <% } %>
-            </p>
+<div class="profile">
+    <section class="profile-card">
+        <span class="profile-avatar"><%= currUser.username.charAt(0).toUpperCase() %></span>
+        <h1 class="profile-name"><%= currUser.username %></h1>
+        <p class="muted mb-2"><%= currUser.email %></p>
+        <span class="pill <%= isHostUser ? 'pill-confirmed' : 'pill-neutral' %>"><%= isHostUser ? "Host" : "Guest" %></span>
+    </section>
 
-            <div class="d-flex flex-wrap justify-content-center gap-2">
-                <% if (currUser.role === "host") { %>
-                    <a href="/host/dashboard" class="btn btn-danger">Host dashboard</a>
-                    <a href="/listings/new" class="btn btn-outline-secondary">Add new listing</a>
-                <% } else { %>
-                    <a href="/my-bookings" class="btn btn-danger">My bookings</a>
-                    <a href="/listings" class="btn btn-outline-secondary">Explore stays</a>
-                <% } %>
-                <a href="/logout" class="btn btn-outline-dark">Log out</a>
-            </div>
-        </div>
-    </div>
+    <nav class="menu" aria-label="Shortcuts">
+        <% if (isHostUser) { %>
+            <a href="/host/dashboard"><i class="fa-solid fa-table-cells-large"></i><span>Dashboard</span><i class="fa-solid fa-chevron-right"></i></a>
+            <a href="/listings/new"><i class="fa-solid fa-plus"></i><span>Add a listing</span><i class="fa-solid fa-chevron-right"></i></a>
+        <% } else { %>
+            <a href="/my-bookings"><i class="fa-solid fa-suitcase-rolling"></i><span>Your trips</span><i class="fa-solid fa-chevron-right"></i></a>
+            <a href="/listings"><i class="fa-regular fa-compass"></i><span>Explore stays</span><i class="fa-solid fa-chevron-right"></i></a>
+        <% } %>
+        <a href="/notifications">
+            <i class="fa-regular fa-bell"></i><span>Alerts</span>
+            <% if (unreadCount > 0) { %><span class="app-count app-count-inline"><%= unreadCount > 9 ? "9+" : unreadCount %></span><% } %>
+            <i class="fa-solid fa-chevron-right"></i>
+        </a>
+    </nav>
+
+    <form method="POST" action="/logout">
+        <button class="abtn abtn-ghost abtn-block"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Log out</span></button>
+    </form>
 </div>

@@ -1,6 +1,38 @@
 <% layout("/layouts/boilerplate") %>
 <% const term = (typeof q !== "undefined" && q) ? q : ""; %>
 
+<% if (currUser) { %>
+<section class="home-head">
+    <p class="eyebrow"><%= currUser.role === "host" ? "Browse as host" : "Welcome back" %></p>
+    <h1 class="page-title">
+        <% if (currUser.role === "host") { %>Explore stays<% } else { %>Where to next, <%= currUser.username %>?<% } %>
+    </h1>
+
+    <form class="app-search" action="/listings" method="GET" role="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" name="q" value="<%= term %>" placeholder="Search a city or country" aria-label="Search stays">
+        <button type="submit">Search</button>
+    </form>
+
+    <div class="chips" aria-label="Popular places">
+        <% ["Goa", "Manali", "Jaipur", "Udaipur", "Kerala"].forEach((c) => { %>
+            <a class="chip <%= term.toLowerCase() === c.toLowerCase() ? 'on' : '' %>" href="/listings?q=<%= encodeURIComponent(c) %>"><%= c %></a>
+        <% }) %>
+    </div>
+</section>
+
+<% if (typeof nextTrip !== "undefined" && nextTrip && nextTrip.listing && !term) { %>
+    <a class="next-trip" href="/my-bookings">
+        <div class="next-trip-img"><img src="<%= nextTrip.listing.image && nextTrip.listing.image.url %>" alt="" loading="lazy"></div>
+        <div class="next-trip-body">
+            <span class="eyebrow">Your next trip</span>
+            <strong><%= nextTrip.listing.title %></strong>
+            <span class="muted"><%= fmtDate(nextTrip.checkIn) %> → <%= fmtDate(nextTrip.checkOut) %> · <%= nextTrip.nights %> night<%= nextTrip.nights === 1 ? "" : "s" %></span>
+        </div>
+        <i class="fa-solid fa-chevron-right"></i>
+    </a>
+<% } %>
+<% } else { %>
 <section class="hero">
     <div class="hero-img" aria-hidden="true"></div>
     <div class="hero-inner">
@@ -14,6 +46,7 @@
         </form>
     </div>
 </section>
+<% } %>
 
 <section class="stays">
     <div class="stays-head">

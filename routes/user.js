@@ -13,11 +13,7 @@ const OTP_TTL_MS = 10 * 60 * 1000;   // code valid for 10 minutes
 const MAX_ATTEMPTS = 5;              // wrong tries allowed
 const RESEND_COOLDOWN_MS = 30 * 1000; // wait before resending
 
-function wrapAsync(fn) {
-    return function (req, res, next) {
-        fn(req, res, next).catch(next);
-    };
-}
+const wrapAsync = require("../Utils/WrapAsync.js");
 
 function homeFor(user) {
     return user.role === "host" ? "/host/dashboard" : "/listings";
@@ -78,6 +74,7 @@ function sendWelcomeEmail(username, email, role) {
 
 // ---------------- Signup ----------------
 router.get("/signup", (req, res) => {
+    if (req.isAuthenticated()) return res.redirect(homeFor(req.user));
     res.render("users/signup.ejs");
 });
 
@@ -114,6 +111,7 @@ router.post("/signup", wrapAsync(async (req, res) => {
 
 // ---------------- Login ----------------
 router.get("/login", (req, res) => {
+    if (req.isAuthenticated()) return res.redirect(homeFor(req.user));
     res.render("users/login.ejs");
 });
 
@@ -259,7 +257,8 @@ router.get("/profile", isLoggedIn, (req, res) => {
     res.render("users/profile.ejs");
 });
 
-router.get("/logout", (req, res, next) => {
+// POST so another site can't log people out with a hidden <img>/link
+router.post("/logout", (req, res, next) => {
     req.logout((err) => {
         if (err) return next(err);
         req.flash("success", "You are logged out!");

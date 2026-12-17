@@ -24,6 +24,7 @@ const User = require("./models/User.js");
 const userRouter = require("./routes/user.js");
 const bookingRouter = require("./routes/booking.js");
 const { isLoggedIn, isHost, isGuest, isOwner } = require("./middleware.js");
+const wrapAsync = require("./Utils/WrapAsync.js");
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -54,12 +55,6 @@ class ExpressError extends Error {
         super(message);
         this.status = status;
     }
-}
-
-function wrapAsync(fn) {
-    return function (req, res, next) {
-        fn(req, res, next).catch(next);
-    };
 }
 
 function validateListing(req, res, next) {
@@ -107,6 +102,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
 
 // Sessions are stored in MongoDB so logins survive restarts on Render
+if (isProduction && !process.env.SECRET) {
+    throw new Error("SECRET env variable is required in production");
+}
 const sessionSecret = process.env.SECRET || "mysupersecretcode";
 
 const store = MongoStore.create({
@@ -125,11 +123,11 @@ const sessionOptions = {
     store,
     secret: sessionSecret,
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false, // don't create a DB session for every anonymous visitor
     cookie: {
-        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly: true,
+        sameSite: "lax",
         secure: isProduction, // HTTPS only on the live site
     },
 };
@@ -150,6 +148,7 @@ app.use((req, res, next) => {
         buildAlerts(req.flash("success"), "success") +
         buildAlerts(req.flash("error"), "danger");
     res.locals.currUser = req.user;
+    res.locals.path = req.path; // used by the navbar to highlight the active tab
     res.locals.fmtDate = (d) =>
         new Date(d).toLocaleDateString("en-IN", {
             day: "numeric",
@@ -191,7 +190,22 @@ app.get("/listings", wrapAsync(async (req, res) => {
         filter = { $or: [{ title: rx }, { location: rx }, { country: rx }] };
     }
     const allListings = await Listing.find(filter);
-    res.render("listings/index.ejs", { allListings, q: q || "" });
+
+    // Guests see their next confirmed trip at the top of the page
+    let nextTrip = null;
+    if (req.user && req.user.role !== "host") {
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        nextTrip = await Booking.findOne({
+            guest: req.user._id,
+            status: "confirmed",
+            checkOut: { $gte: today },
+        })
+            .sort({ checkIn: 1 })
+            .populate("listing");
+    }
+
+    res.render("listings/index.ejs", { allListings, q: q || "", nextTrip });
 }));
 
 // Only hosts can add listings

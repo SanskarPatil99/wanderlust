@@ -5,11 +5,7 @@ const Booking = require("../models/booking.js");
 const Notification = require("../models/notification.js");
 const { isLoggedIn, isHost, isGuest } = require("../middleware.js");
 
-function wrapAsync(fn) {
-    return function (req, res, next) {
-        fn(req, res, next).catch(next);
-    };
-}
+const wrapAsync = require("../Utils/WrapAsync.js");
 
 function money(n) {
     return "₹" + Number(n).toLocaleString("en-IN");

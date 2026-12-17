@@ -1,0 +1,59 @@
+<%
+  const isHostUser = currUser.role === "host";
+  const p = typeof path !== "undefined" ? path : "";
+  const tabs = isHostUser
+    ? [
+        { href: "/host/dashboard", label: "Dashboard", icon: "fa-solid fa-table-cells-large" },
+        { href: "/listings", label: "Explore", icon: "fa-regular fa-compass" },
+        { href: "/notifications", label: "Alerts", icon: "fa-regular fa-bell", badge: true },
+        { href: "/profile", label: "Profile", icon: "fa-regular fa-user" },
+      ]
+    : [
+        { href: "/listings", label: "Explore", icon: "fa-regular fa-compass" },
+        { href: "/my-bookings", label: "Trips", icon: "fa-solid fa-suitcase-rolling" },
+        { href: "/notifications", label: "Alerts", icon: "fa-regular fa-bell", badge: true },
+        { href: "/profile", label: "Profile", icon: "fa-regular fa-user" },
+      ];
+  const isActive = (href) => {
+    if (href === "/listings") {
+      // the "add listing" form belongs to the host's Dashboard tab
+      return p.startsWith("/listings") && !(isHostUser && p.startsWith("/listings/new"));
+    }
+    if (href === "/host/dashboard") return p.startsWith(href) || (isHostUser && p.startsWith("/listings/new"));
+    return p.startsWith(href);
+  };
+%>
+<header class="app-top">
+  <div class="app-top-in">
+    <a class="app-brand" href="<%= isHostUser ? '/host/dashboard' : '/listings' %>">
+      <span class="app-logo"><i class="fa-solid fa-bed"></i></span>
+      <span>wanderlust</span>
+    </a>
+
+    <nav class="app-links" aria-label="Main">
+      <% tabs.forEach((t) => { %>
+        <a href="<%= t.href %>" class="app-link <%= isActive(t.href) ? 'active' : '' %>" <%- isActive(t.href) ? 'aria-current="page"' : '' %>>
+          <%= t.label %>
+          <% if (t.badge && unreadCount > 0) { %><span class="app-count"><%= unreadCount > 9 ? "9+" : unreadCount %></span><% } %>
+        </a>
+      <% }) %>
+    </nav>
+
+    <a class="app-me" href="/profile" aria-label="Your profile">
+      <span class="app-avatar"><%= currUser.username.charAt(0).toUpperCase() %></span>
+    </a>
+  </div>
+</header>
+
+<%# Mobile bottom tab bar (hidden on desktop by CSS) %>
+<nav class="app-tabbar" aria-label="Main">
+  <% tabs.forEach((t) => { %>
+    <a href="<%= t.href %>" class="app-tab <%= isActive(t.href) ? 'active' : '' %>" <%- isActive(t.href) ? 'aria-current="page"' : '' %>>
+      <span class="app-tab-ico">
+        <i class="<%= t.icon %>"></i>
+        <% if (t.badge && unreadCount > 0) { %><span class="app-count"><%= unreadCount > 9 ? "9+" : unreadCount %></span><% } %>
+      </span>
+      <span><%= t.label %></span>
+    </a>
+  <% }) %>
+</nav>
