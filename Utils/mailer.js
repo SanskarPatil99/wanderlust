@@ -9,8 +9,7 @@ function escapeHtml(str) {
 
 async function sendEmail({ to, subject, html }) {
     if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) {
-        console.log("Email skipped: BREVO_API_KEY / BREVO_SENDER_EMAIL not set");
-        return;
+        throw new Error("Email is not configured (BREVO_API_KEY / BREVO_SENDER_EMAIL missing)");
     }
 
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {

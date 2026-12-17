@@ -1,0 +1,37 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="auth-shell">
+    <%- include("../includes/auth-art.ejs", { heading: "One quick check." }) %>
+
+    <main class="auth-panel">
+        <a href="/listings" class="auth-brand-mobile d-lg-none"><i class="fa-solid fa-bed"></i> wanderlust</a>
+
+        <div class="auth-card">
+            <%- flashHtml %>
+
+            <h1 class="auth-title">Enter your code</h1>
+            <p class="auth-sub">We sent a 6-digit code to <b><%= maskedEmail %></b>. It expires in 10 minutes.</p>
+
+            <form action="/verify-otp" method="POST" id="otpForm">
+                <div class="form-floating mb-3">
+                    <input type="text" class="form-control" id="otp" name="otp"
+                           placeholder="123456" inputmode="numeric" pattern="[0-9]{6}"
+                           maxlength="6" autocomplete="one-time-code" required autofocus>
+                    <label for="otp">6-digit code</label>
+                </div>
+
+                <button class="auth-submit" type="submit">
+                    <%= purpose === "signup" ? "Verify and create account" : "Verify and log in" %>
+                </button>
+            </form>
+
+            <form action="/resend-otp" method="POST" class="mt-3">
+                <button type="submit" class="btn btn-link p-0">Resend code</button>
+            </form>
+
+            <p class="auth-switch">
+                <a href="<%= purpose === 'signup' ? '/signup' : '/login' %>">Start over</a>
+            </p>
+        </div>
+    </main>
+</div>
