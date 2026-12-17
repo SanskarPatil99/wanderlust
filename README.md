@@ -2,7 +2,7 @@
 
 An Airbnb-style stay booking web app. Guests discover and book stays, hosts list their places and manage booking requests. Every login is protected with an email one-time code (OTP).
 
-**Live demo:** https://wanderlust-cszs.onrender.com/signup
+**Live demo:** https://wanderlust-cszs.onrender.com/listings
 
 ## Features
 
