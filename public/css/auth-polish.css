@@ -188,3 +188,25 @@
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* ===== Fix: don't clip the bottom of the page on mobile ===== */
+@media (max-width: 991.98px) {
+    .auth-shell { height: auto; min-height: 100vh; min-height: 100dvh; }
+    .auth-panel { height: auto; overflow: visible; overflow-x: clip; }
+    .auth-card { margin-bottom: 2rem; }
+}
+
+/* ===== Log in | Sign up tabs ===== */
+.ap-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 4px; margin-bottom: 1.25rem;
+    background: #f3f4f6; border-radius: 14px;
+    animation: ap-fade-up .5s var(--ap-ease) both;
+}
+.ap-tab {
+    text-align: center; padding: .7rem; border-radius: 11px;
+    font-weight: 700; font-size: .95rem; text-decoration: none;
+    color: var(--ap-muted);
+    transition: background .25s, color .25s, box-shadow .25s;
+}
+.ap-tab.active { background: #fff; color: var(--ap-brand); box-shadow: 0 2px 8px rgba(17, 24, 39, .1); }
+.ap-tab:not(.active):active { background: #e5e7eb; }
