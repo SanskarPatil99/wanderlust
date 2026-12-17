@@ -25,6 +25,7 @@ const userRouter = require("./routes/user.js");
 const bookingRouter = require("./routes/booking.js");
 const { isLoggedIn, isHost, isGuest, isOwner } = require("./middleware.js");
 const wrapAsync = require("./Utils/WrapAsync.js");
+const geocode = require("./Utils/geocode.js");
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -216,6 +217,8 @@ app.get("/listings/new", isLoggedIn, isHost, (req, res) => {
 app.post("/listings", isLoggedIn, isHost, validateListing, wrapAsync(async (req, res) => {
     const listing = new Listing(req.body.listing);
     listing.owner = req.user._id;
+    const geometry = await geocode(`${listing.location}, ${listing.country}`);
+    if (geometry) listing.geometry = geometry;
     await listing.save();
     req.flash("success", "New listing created!");
     res.redirect("/host/dashboard");
@@ -229,7 +232,18 @@ app.get("/listings/:id", wrapAsync(async (req, res) => {
         req.flash("error", "Listing you requested does not exist!");
         return res.redirect("/listings");
     }
-    res.render("listings/show.ejs", { listing });
+
+    // Older listings have no map position yet: find it once and save it
+    const hasPoint = listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2;
+    if (!hasPoint) {
+        const geometry = await geocode(`${listing.location}, ${listing.country}`);
+        if (geometry) {
+            await Listing.updateOne({ _id: listing._id }, { geometry });
+            listing.geometry = geometry;
+        }
+    }
+
+    res.render("listings/show.ejs", { listing, mapboxToken: process.env.MAPBOX_TOKEN || "" });
 }));
 
 // Only the listing's owner can edit or delete
@@ -240,6 +254,9 @@ app.get("/listings/:id/edit", isLoggedIn, isOwner, wrapAsync(async (req, res) =>
 
 app.put("/listings/:id", isLoggedIn, isOwner, validateListing, wrapAsync(async (req, res) => {
     const { id } = req.params;
+    // Re-find the map position in case the location changed
+    const geometry = await geocode(`${req.body.listing.location}, ${req.body.listing.country}`);
+    if (geometry) req.body.listing.geometry = geometry;
     await Listing.findByIdAndUpdate(id, req.body.listing, {
         new: true,
         runValidators: true,

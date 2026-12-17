@@ -38,6 +38,17 @@ const listingSchema = new mongoose.Schema({
         type: String
     },
 
+    // GeoJSON point [longitude, latitude] used for the map
+    geometry: {
+        type: {
+            type: String,
+            enum: ["Point"]
+        },
+        coordinates: {
+            type: [Number]
+        }
+    },
+
     reviews: [
         {
             type: mongoose.Schema.Types.ObjectId,

@@ -21,6 +21,13 @@
         <li><strong>Country</strong><span><%= listing.country %></span></li>
     </ul>
 
+    <% const hasMap = mapboxToken && listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2; %>
+    <% if (hasMap) { %>
+        <h4 class="mt-4">Where you'll be</h4>
+        <div id="map" class="listing-map"></div>
+        <p class="small text-muted mt-2">Approximate location: <%= listing.location %>, <%= listing.country %></p>
+    <% } %>
+
     <% if (isOwner) { %>
         <div class="actions">
             <a href="/listings/<%= listing._id %>/edit" class="listing-btn listing-btn-edit">Edit</a>
@@ -105,6 +112,30 @@
 
     <a href="/listings" class="back-link">← Back to all listings</a>
 </div>
+
+<% if (typeof mapboxToken !== "undefined" && mapboxToken && listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2) { %>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"></script>
+<style>
+    .listing-map { height: 320px; border-radius: 16px; overflow: hidden; border: 1px solid #ece9e4; }
+    @media (min-width: 768px) { .listing-map { height: 380px; } }
+</style>
+<script>
+    mapboxgl.accessToken = <%- JSON.stringify(mapboxToken) %>;
+    const coords = <%- JSON.stringify(listing.geometry.coordinates) %>;
+    const map = new mapboxgl.Map({
+        container: "map",
+        style: "mapbox://styles/mapbox/light-v11",
+        center: coords,
+        zoom: 10,
+    });
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    new mapboxgl.Marker({ color: "#2d6a5a" })
+        .setLngLat(coords)
+        .setPopup(new mapboxgl.Popup({ offset: 25 }).setText(<%- JSON.stringify(listing.title).replace(/</g, "\\u003c") %>))
+        .addTo(map);
+</script>
+<% } %>
 
 <script>
     const ci = document.getElementById("checkIn");
